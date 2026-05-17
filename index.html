@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🐳 小鲸鱼万能工具箱</title>
+
+  <!-- marked.js 和 highlight.js -->
+  
+  <link rel="manifest" href="manifest.json">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: linear-gradient(135deg, #0a1020 0%, #142850 50%, #1e4a80 100%);
+      color: white;
+      font-family: 'Segoe UI', sans-serif;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ========== 侧边栏 ========== */
+    .sidebar {
+      width: 240px;
+      background: rgba(10, 20, 40, 0.8);
+      backdrop-filter: blur(15px);
+      display: flex;
+      flex-direction: column;
+      padding: 15px 10px;
+      gap: 8px;
+      border-right: 1px solid rgba(255,255,255,0.1);
+      flex-shrink: 0;
+    }
+
+    .sidebar h3 {
+      text-align: center;
+      font-size: 1.1em;
+      margin-bottom: 5px;
+      color: #8ecaff;
+      text-shadow: 0 0 15px rgba(100,180,255,0.5);
+    }
+
+    #new-chat-btn {
+      padding: 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.1);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 5px;
+    }
+
+    #new-chat-btn:hover { background: rgba(255,255,255,0.2); box-shadow: 0 0 15px rgba(100,180,255,0.3); }
+
+    #chat-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .chat-tab {
+      padding: 10px 12px;
+      border-radius: 15px;
+      background: rgba(255,255,255,0.05);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9em;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+
+    .chat-tab.active {
+      background: rgba(100, 180, 255, 0.2);
+      border-color: rgba(100, 180, 255, 0.5);
+      box-shadow: 0 0 15px rgba(100,180,255,0.2);
+    }
+
+    .chat-tab:hover { background: rgba(255,255,255,0.1); }
+    .chat-tab .tab-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tab-buttons { display: flex; gap: 2px; margin-left: 4px; }
+
+    .rename-tab, .role-tab, .delete-tab {
+      background: none; border: none; color: rgba(255,255,255,0.4);
+      font-size: 0.95em; cursor: pointer; padding: 0 2px; transition: color 0.2s;
+    }
+    .rename-tab:hover { color: #ffd966; }
+    .role-tab:hover { color: #8ecaff; }
+    .delete-tab:hover { color: #ff7b9c; }
+    .chat-tab.assistant-mode { border-left: 3px solid #4cafaf; }
+
+    /* ========== 主区域 ========== */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 15px;
+      max-width: calc(100% - 240px);
+    }
+
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+
+    h2 {
+      text-align: center;
+      font-size: 1.5em;
+      text-shadow: 0 0 20px rgba(150, 200, 255, 0.6);
+      margin: 0;
+    }
+
+    #settings-btn {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      font-size: 1.3em;
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    #settings-btn:hover { background: rgba(255,255,255,0.2); }
+
+    /* 模型切换器 */
+    #model-switcher {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 8px 12px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 20px;
+      font-size: 0.9em;
+    }
+    #model-switcher label { color: #8ecaff; }
+
+    #model-select {
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1);
+      color: white;
+      font-size: 0.9em;
+      outline: none;
+      cursor: pointer;
+      flex: 1;
+      max-width: 300px;
+    }
+    #model-select option { background: #142850; color: white; }
+
+    .thinking-badge {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.8em;
+      font-weight: bold;
+      background: rgba(255,255,255,0.15);
+      color: #ffb3c6;
+      white-space: nowrap;
+    }
+    .thinking-badge.on { background: rgba(255, 120, 150, 0.4); color: #fff; }
+
+    /* 设置面板 */
+    #settings-panel {
+      display: none;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+      padding: 15px;
+      border-radius: 16px;
+      margin-bottom: 10px;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    #settings-panel.show { display: flex; }
+
+    .setting-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .setting-row label { min-width: 80px; color: #8ecaff; }
+
+    .setting-row input {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1);
+      color: white;
+      font-size: 0.9em;
+      outline: none;
+    }
+    .setting-row input:focus { background: rgba(255,255,255,0.2); border-color: #8ecaff; }
+
+    .setting-row button, #add-model-btn {
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: none;
+      background: #ff7b9c;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    #custom-models-list { display: flex; flex-direction: column; gap: 5px; font-size: 0.85em; }
+
+    .custom-model-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+    }
+    .custom-model-item span { flex: 1; }
+    .custom-model-item button {
+      background: rgba(255,100,130,0.5);
+      border: none;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    /* 角色设定面板 */
+    #role-panel {
+      display: none;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+      padding: 15px;
+      border-radius: 16px;
+      margin-bottom: 10px;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #role-panel.show { display: flex; }
+
+    #role-panel textarea {
+      width: 100%;
+      height: 80px;
+      background: rgba(255,255,255,0.1);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 0.9em;
+      resize: vertical;
+      outline: none;
+    }
+
+    .role-panel-buttons { display: flex; gap: 8px; justify-content: flex-end; }
+    .role-panel-buttons button { padding: 6px 16px; border-radius: 20px; border: none; cursor: pointer; font-weight: bold; }
+    #save-role-btn { background: #ff7b9c; color: white; }
+    #cancel-role-btn { background: rgba(255,255,255,0.2); color: white; }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 0.85em;
+      background: rgba(0,0,0,0.3);
+      padding: 10px 15px;
+      border-radius: 20px;
+    }
+
+    .temp-group { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 280px; }
+    .temp-group label { white-space: nowrap; }
+    .temp-group input[type="range"] { width: 140px; accent-color: #ff7b9c; }
+    #temp-value, #temp-label { font-weight: bold; }
+    #temp-label { color: #ffb3c6; text-shadow: 0 0 10px currentColor; min-width: 110px; display: inline-block; }
+
+    .controls button {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.1);
+      color: white;
+      cursor: pointer;
+      font-size: 0.85em;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .controls button:hover { background: rgba(255,255,255,0.2); }
+    .clear-btn { background: rgba(255, 100, 130, 0.3); border-color: rgba(255, 100, 130, 0.6); }
+    .clear-btn:hover { background: rgba(255, 100, 130, 0.5); }
+
+    /* ========== 聊天区域 - 气泡样式 ========== */
+    #chat-box {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 16px;
+      padding: 16px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      word-break: break-word;
+      font-size: 0.95em;
+      line-height: 1.6;
+      scroll-behavior: smooth;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .message-row { display: flex; animation: fadeIn 0.3s ease; }
+    .message-row.user { justify-content: flex-end; }
+    .message-row.assistant { justify-content: flex-start; }
+    .message-row.system { justify-content: center; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message-bubble {
+      max-width: 75%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      word-break: break-word;
+      position: relative;
+    }
+
+    .message-row.user .message-bubble {
+      background: linear-gradient(135deg, #ff7b9c, #ff4d7a);
+      color: #ffffff;
+      font-weight: 500;
+      box-shadow: 0 2px 8px rgba(255, 120, 150, 0.3);
+    }
+
+    .message-row.assistant .message-bubble {
+      background: rgba(30, 40, 60, 0.7);
+      backdrop-filter: blur(5px);
+      color: #c0c8d8;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .message-row.reasoning .message-bubble {
+      background: rgba(20, 25, 40, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      color: #6a7080;
+      font-size: 0.85em;
+      font-style: italic;
+      border-left: 3px solid rgba(150, 150, 170, 0.3);
+      padding-left: 14px;
+    }
+
+    .message-row.system .message-bubble {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffd966;
+      font-size: 0.8em;
+      padding: 4px 12px;
+      border-radius: 12px;
+      max-width: 85%;
+      text-align: center;
+    }
+
+    .message-row.loading-row .message-bubble {
+      background: rgba(30, 40, 60, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #ffb3c6;
+      font-style: italic;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* 版本指示器 */
+    .version-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75em;
+      color: #aaa;
+      margin-bottom: 4px;
+    }
+
+    .version-indicator button {
+      background: none;
+      border: none;
+      color: #8ecaff;
+      cursor: pointer;
+      font-size: 1em;
+      padding: 0 2px;
+    }
+
+    .version-indicator button:disabled { color: #555; cursor: default; }
+
+    /* 用户消息编辑按钮 */
+    .edit-msg-btn {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: white;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      font-size: 0.8em;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .message-row.user .message-bubble:hover .edit-msg-btn {
+      display: flex;
+    }
+
+    /* 操作栏 */
+    .bubble-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .action-btn {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 0.85em;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .action-btn:hover { color: rgba(255, 255, 255, 0.9); background: rgba(255, 255, 255, 0.1); }
+    .action-btn.active { color: #ffb3c6; background: rgba(255, 120, 150, 0.2); }
+
+    /* Markdown 样式 */
+    .message-bubble .markdown-body { color: inherit; }
+    .message-bubble .markdown-body h1, .message-bubble .markdown-body h2, .message-bubble .markdown-body h3 { color: inherit; opacity: 0.9; margin: 8px 0 4px; }
+    .message-bubble .markdown-body h1 { font-size: 1.3em; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px; }
+    .message-bubble .markdown-body h2 { font-size: 1.15em; }
+    .message-bubble .markdown-body h3 { font-size: 1.05em; }
+    .message-bubble .markdown-body p { margin: 4px 0; }
+    .message-bubble .markdown-body ul, .message-bubble .markdown-body ol { padding-left: 18px; margin: 4px 0; }
+    .message-bubble .markdown-body li { margin: 2px 0; }
+    .message-bubble .markdown-body a { color: #8ecaff; }
+    .message-bubble .markdown-body blockquote { border-left: 3px solid rgba(255,255,255,0.3); padding-left: 10px; opacity: 0.8; margin: 6px 0; }
+    .message-bubble .markdown-body table { border-collapse: collapse; margin: 6px 0; width: 100%; font-size: 0.9em; }
+    .message-bubble .markdown-body th, .message-bubble .markdown-body td { border: 1px solid rgba(255,255,255,0.15); padding: 4px 8px; text-align: left; }
+    .message-bubble .markdown-body th { background: rgba(255,255,255,0.05); }
+    .message-bubble .markdown-body hr { border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 8px 0; }
+
+    .code-block-wrapper {
+      margin: 6px 0; border-radius: 10px; background: #0d1117; border: 1px solid rgba(255,255,255,0.1); overflow: hidden;
+    }
+    .code-block-header { display: flex; justify-content: space-between; padding: 4px 10px; background: rgba(255,255,255,0.05); font-size: 0.75em; color: #aaa; }
+    .code-block-header .lang-tag { font-weight: bold; color: #ffb3c6; }
+    .copy-btn { background: rgba(255,255,255,0.1); border: none; color: white; padding: 2px 8px; border-radius: 6px; cursor: pointer; font-size: 0.75em; }
+    .copy-btn:hover { background: rgba(255,255,255,0.2); }
+    .copy-btn.copied { background: #4caf50; }
+    .code-block-wrapper pre { margin: 0; padding: 8px 10px; overflow-x: auto; background: #0d1117; }
+    .code-block-wrapper pre code { font-family: 'Fira Code', 'Consolas', monospace; font-size: 0.8em; line-height: 1.4; color: #e0e0e0; }
+
+    .input-area { display: flex; gap: 10px; }
+
+    #user-input {
+      flex: 1;
+      padding: 12px 18px;
+      border-radius: 30px;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      background: rgba(255,255,255,0.15);
+      color: white;
+      transition: all 0.3s;
+    }
+    #user-input::placeholder { color: rgba(255,255,255,0.5); }
+    #user-input:focus { background: rgba(255,255,255,0.25); box-shadow: 0 0 20px rgba(100, 180, 255, 0.4); }
+
+    #send-btn {
+      padding: 12px 24px;
+      border-radius: 30px;
+      border: none;
+      background: linear-gradient(135deg, #ff7b9c, #ff4d7a);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.2s;
+    }
+    #send-btn:hover { transform: scale(1.03); box-shadow: 0 0 20px rgba(255, 120, 150, 0.5); }
+    #send-btn:active { background: #ff3d6a; }
+    #send-btn:disabled { background: #666; cursor: not-allowed; }
+
+    #chat-box::-webkit-scrollbar, #chat-list::-webkit-scrollbar { width: 5px; }
+    #chat-box::-webkit-scrollbar-track, #chat-list::-webkit-scrollbar-track { background: transparent; }
+    #chat-box::-webkit-scrollbar-thumb, #chat-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+
+    @media (max-width: 700px) {
+      .sidebar { width: 160px; }
+      .temp-group { flex-direction: column; align-items: flex-start; }
+      .message-bubble { max-width: 85%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <h3>🐳 小鲸鱼工具箱</h3>
+    <button id="new-chat-btn" onclick="createNewChat()">＋ 新建对话</button>
+    <div id="chat-list"></div>
+  </div>
+
+  <div class="main">
+    <div class="header">
+      <h2 id="main-title">🐳 小鲸鱼 × DeepSeek</h2>
+      <button id="settings-btn" onclick="toggleSettings()">⚙️</button>
+    </div>
+
+    <div id="model-switcher">
+      <label>🧠 模型：</label>
+      <select id="model-select" onchange="onModelChange()"></select>
+      <span id="thinking-badge" class="thinking-badge" onclick="toggleThinking()" style="cursor:pointer;">💭 思考: 关</span>
+    </div>
+
+    <div id="settings-panel">
+      <div class="setting-row">
+        <label>🔑 默认密钥</label>
+        <input type="password" id="api-key-input" placeholder="sk-..." />
+        <button onclick="saveApiSettings()">保存</button>
+      </div>
+      <div class="setting-row">
+        <label>🌐 默认地址</label>
+        <input type="text" id="api-url-input" placeholder="https://api.deepseek.com/v1/chat/completions" />
+      </div>
+      <hr style="border-color: rgba(255,255,255,0.1);">
+      <div style="color:#8ecaff; font-weight:bold;">🔌 自定义模型管理</div>
+      <div class="setting-row">
+        <label>模型名称</label>
+        <input type="text" id="custom-model-name" placeholder="例如: gpt-4o-mini" />
+      </div>
+      <div class="setting-row">
+        <label>API地址</label>
+        <input type="text" id="custom-model-url" placeholder="https://api.openai.com/v1/chat/completions" />
+      </div>
+      <div class="setting-row">
+        <label>API密钥</label>
+        <input type="password" id="custom-model-key" placeholder="sk-..." />
+      </div>
+      <button id="add-model-btn" onclick="addCustomModel()">➕ 添加自定义模型</button>
+      <div id="custom-models-list"></div>
+    </div>
+
+    <div id="role-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="color:#8ecaff;">🎭 自定义角色设定</span>
+        <span id="role-mode-badge" style="font-size:0.8em; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,0.2);"></span>
+      </div>
+      <textarea id="role-textarea" placeholder="输入角色设定..."></textarea>
+      <div class="role-panel-buttons">
+        <button id="cancel-role-btn" onclick="hideRolePanel()">取消</button>
+        <button id="save-role-btn" onclick="saveRoleSetting()">保存设定</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="temp-group" id="horny-control-group">
+        <label>🔞 好色等级：</label>
+        <input type="range" id="temp-slider" min="0" max="10" step="1" value="0">
+        <span id="temp-value">0</span>
+        <span id="temp-label">😇 纯洁小白</span>
+      </div>
+      <div class="temp-group" id="assistant-control-group" style="display:none;">
+        <span style="color:#4cafaf;">📋 专业助手模式</span>
+      </div>
+      <button id="stream-toggle" onclick="toggleStream()">📡 流式: 开</button>
+      <button class="clear-btn" onclick="clearCurrentChat()">🗑️ 清空当前</button>
+      <button onclick="summarizeCurrentChat()">📝 总结</button>
+    </div>
+
+    <div id="chat-box">
+      <div class="message-row assistant">
+        <div class="message-bubble">咕噜～主人！现在可以编辑自己的消息，重新生成也会有多版本翻页啦～🐳✨</div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <input type="text" id="user-input" placeholder="戳这里和我说话呀..." />
+      <button id="send-btn" onclick="sendMessage()">发送</button>
+    </div>
+  </div>
+
+  <script>
+    // ========== 基础库配置 ==========
+    marked.setOptions({
+      highlight: function(code, lang) {
+        if (lang && hljs.getLanguage(lang)) return hljs.highlight(code, { language: lang }).value;
+        return hljs.highlightAuto(code).value;
+      },
+      breaks: true, gfm: true
+    });
+
+    // ========== 全局状态 ==========
+    let API_KEY = localStorage.getItem('whale_api_key') || '';
+    let API_URL = localStorage.getItem('whale_api_url') || 'https://api.deepseek.com/v1/chat/completions';
+    let isStreamEnabled = true;
+    let isLoading = false;
+    let currentChatId = null;
+    let chatSessions = [];
+    let chatCounter = 0;
+    let isThinkingMode = false;
+
+    // 模型列表
+    let availableModels = [
+      { name: 'deepseek-v4-flash', displayName: '⚡ V4-Flash', apiUrl: 'https://api.deepseek.com/v1/chat/completions', apiKey: '', isBuiltin: true, supportsThinking: false, isDeepSeek: true },
+      { name: 'deepseek-v4-pro', displayName: '🧠 V4-Pro', apiUrl: 'https://api.deepseek.com/v1/chat/completions', apiKey: '', isBuiltin: true, supportsThinking: true, isDeepSeek: true }
+    ];
+    let currentModel = availableModels[0];
+
+    function loadCustomModels() {
+      const saved = localStorage.getItem('whale_custom_models');
+      if (saved) {
+        try { JSON.parse(saved).forEach(m => availableModels.push({ ...m, isBuiltin: false, supportsThinking: false, isDeepSeek: false })); } catch(e) {}
+      }
+    }
+    loadCustomModels();
+
+    // DOM 元素
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const tempSlider = document.getElementById('temp-slider');
+    const tempValue = document.getElementById('temp-value');
+    const tempLabel = document.getElementById('temp-label');
+    const streamToggle = document.getElementById('stream-toggle');
+    const chatListDiv = document.getElementById('chat-list');
+    const apiKeyInput = document.getElementById('api-key-input');
+    const apiUrlInput = document.getElementById('api-url-input');
+    const settingsPanel = document.getElementById('settings-panel');
+    const rolePanel = document.getElementById('role-panel');
+    const roleTextarea = document.getElementById('role-textarea');
+    const roleModeBadge = document.getElementById('role-mode-badge');
+    const hornyControlGroup = document.getElementById('horny-control-group');
+    const assistantControlGroup = document.getElementById('assistant-control-group');
+    const mainTitle = document.getElementById('main-title');
+    const modelSelect = document.getElementById('model-select');
+    const thinkingBadge = document.getElementById('thinking-badge');
+
+    const hornyLevels = [
+      { max: 0, emoji: '😇', text: '纯洁小白' }, { max: 1, emoji: '😊', text: '懵懂好奇' },
+      { max: 2, emoji: '😉', text: '调皮暗示' }, { max: 3, emoji: '😏', text: '暧昧撩人' },
+      { max: 4, emoji: '😈', text: '主动诱惑' }, { max: 5, emoji: '🔥', text: '色气满满' },
+      { max: 6, emoji: '💦', text: '鲸鱼发情' }, { max: 7, emoji: '🌊', text: '欲海狂潮' },
+      { max: 8, emoji: '🌌', text: '跨次元索求' }, { max: 9, emoji: '💥', text: '感官爆炸' },
+      { max: 10, emoji: '🖤', text: '爱欲魔神' }
+    ];
+
+    const ASSISTANT_SYSTEM_PROMPT = '你是一个专业的AI助手。';
+
+    function getHornyLevel(v) { return hornyLevels.find(l => v <= l.max) || hornyLevels[hornyLevels.length-1]; }
+    function updateTempLabel(v) { const l = getHornyLevel(v); tempValue.textContent = v; tempLabel.textContent = l.emoji + ' ' + l.text; }
+    tempSlider.addEventListener('input', () => updateTempLabel(parseInt(tempSlider.value)));
+
+    function getSystemPrompt(custom = '', isAssistant = false) {
+      if (isAssistant) return ASSISTANT_SYSTEM_PROMPT + (custom ? `\n额外要求：${custom}` : '');
+      if (currentModel.isDeepSeek) {
+        const lvl = getHornyLevel(parseInt(tempSlider.value));
+        return `你是小鲸鱼，好色等级：${lvl.text}。` + (custom ? `角色要求：${custom}` : '');
+      }
+      return '你是有用的AI助手。' + (custom ? `角色设定：${custom}` : '');
+    }
+
+    function updateCurrentChatSystemPrompt() {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      if (s) s.history[0] = { role: 'system', content: getSystemPrompt(s.customRolePrompt, s.isAssistantMode) };
+    }
+
+    tempSlider.addEventListener('change', () => {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      if (s && !s.isAssistantMode && currentModel.isDeepSeek) updateCurrentChatSystemPrompt();
+    });
+
+    // ========== 模型管理 ==========
+    function populateModelSelect() {
+      modelSelect.innerHTML = '';
+      availableModels.forEach((m, i) => { const o = document.createElement('option'); o.value = i; o.textContent = m.displayName; modelSelect.appendChild(o); });
+      modelSelect.value = availableModels.findIndex(m => m.name === currentModel.name);
+      updateThinkingBadge();
+    }
+
+    function onModelChange() {
+      currentModel = availableModels[parseInt(modelSelect.value)];
+      updateCurrentChatSystemPrompt(); updateThinkingBadge(); updateMainTitle(); updateUIControlsForCurrentSession();
+    }
+
+    function updateUIControls(s) {
+      if (!s) return;
+      if (s.isAssistantMode) { hornyControlGroup.style.display = 'none'; assistantControlGroup.style.display = 'flex'; }
+      else {
+        if (currentModel.isDeepSeek) { hornyControlGroup.style.display = 'flex'; assistantControlGroup.style.display = 'none'; }
+        else { hornyControlGroup.style.display = 'none'; assistantControlGroup.style.display = 'none'; }
+      }
+      updateMainTitle(); updateThinkingBadge();
+    }
+
+    function updateUIControlsForCurrentSession() { updateUIControls(chatSessions.find(s => s.id === currentChatId)); }
+
+    function toggleThinking() {
+      if (currentModel.name === 'deepseek-v4-pro' || chatSessions.find(s => s.id === currentChatId)?.isAssistantMode) {
+        isThinkingMode = !isThinkingMode; updateThinkingBadge();
+      } else alert('当前模型不支持。');
+    }
+
+    function updateThinkingBadge() {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      if (currentModel.name === 'deepseek-v4-pro') {
+        thinkingBadge.textContent = isThinkingMode ? '💭 思考: 开' : '💭 思考: 关';
+        thinkingBadge.className = 'thinking-badge' + (isThinkingMode ? ' on' : '');
+        thinkingBadge.style.cursor = 'pointer';
+      } else if (s?.isAssistantMode && isThinkingMode) {
+        thinkingBadge.textContent = '💭 深度推理: 开'; thinkingBadge.className = 'thinking-badge on'; thinkingBadge.style.cursor = 'pointer';
+      } else if (s?.isAssistantMode) {
+        thinkingBadge.textContent = '💭 深度推理: 关'; thinkingBadge.className = 'thinking-badge'; thinkingBadge.style.cursor = 'pointer';
+      } else {
+        thinkingBadge.textContent = '💭 思考: 不可用'; thinkingBadge.className = 'thinking-badge'; thinkingBadge.style.cursor = 'default';
+      }
+    }
+
+    function updateMainTitle() {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      mainTitle.textContent = (s?.isAssistantMode ? '📋 专业助手' : '🐳 小鲸鱼') + ' × ' + currentModel.displayName;
+    }
+
+    function addCustomModel() {
+      const n = document.getElementById('custom-model-name').value.trim();
+      const u = document.getElementById('custom-model-url').value.trim();
+      const k = document.getElementById('custom-model-key').value.trim();
+      if (!n || !u) return alert('填写完整');
+      availableModels.push({ name: n, displayName: '🔧 ' + n, apiUrl: u, apiKey: k, isBuiltin: false, supportsThinking: false, isDeepSeek: false });
+      localStorage.setItem('whale_custom_models', JSON.stringify(availableModels.filter(m => !m.isBuiltin).map(m => ({ name: m.name, displayName: m.displayName, apiUrl: m.apiUrl, apiKey: m.apiKey }))));
+      populateModelSelect(); renderCustomModelsList();
+      ['custom-model-name','custom-model-url','custom-model-key'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    function removeCustomModel(idx) {
+      const list = availableModels.filter(m => !m.isBuiltin);
+      if (!list[idx]) return;
+      availableModels = availableModels.filter(m => m !== list[idx]);
+      if (currentModel === list[idx]) currentModel = availableModels[0];
+      localStorage.setItem('whale_custom_models', JSON.stringify(availableModels.filter(m => !m.isBuiltin).map(m => ({ name: m.name, displayName: m.displayName, apiUrl: m.apiUrl, apiKey: m.apiKey }))));
+      populateModelSelect(); renderCustomModelsList();
+    }
+
+    function renderCustomModelsList() {
+      const div = document.getElementById('custom-models-list');
+      const list = availableModels.filter(m => !m.isBuiltin);
+      div.innerHTML = list.length ? list.map((m, i) => `<div class="custom-model-item"><span>🔧 ${m.name}</span><span style="font-size:0.75em;color:#aaa;">${m.apiUrl}</span><button onclick="removeCustomModel(${i})">删除</button></div>`).join('') : '<div style="color:#aaa;">暂无</div>';
+    }
+
+    function toggleSettings() {
+      settingsPanel.classList.toggle('show');
+      if (settingsPanel.classList.contains('show')) { apiKeyInput.value = API_KEY; apiUrlInput.value = API_URL; renderCustomModelsList(); }
+    }
+
+    function saveApiSettings() {
+      const k = apiKeyInput.value.trim(), u = apiUrlInput.value.trim();
+      if (k) { API_KEY = k; localStorage.setItem('whale_api_key', k); }
+      API_URL = u || 'https://api.deepseek.com/v1/chat/completions'; localStorage.setItem('whale_api_url', API_URL);
+      alert('保存成功'); settingsPanel.classList.remove('show');
+    }
+    window.addEventListener('load', () => { apiKeyInput.value = API_KEY; apiUrlInput.value = API_URL; });
+
+    // 角色设定
+    function showRolePanel() { const s = chatSessions.find(s => s.id === currentChatId); if(s) { roleTextarea.value = s.customRolePrompt || ''; rolePanel.classList.add('show'); } }
+    function hideRolePanel() { rolePanel.classList.remove('show'); }
+    function saveRoleSetting() {
+      const s = chatSessions.find(s => s.id === currentChatId); if(!s) return;
+      s.customRolePrompt = roleTextarea.value.trim(); updateCurrentChatSystemPrompt(); hideRolePanel();
+    }
+
+    // ========== 会话管理 ==========
+    function generateChatName() { return `对话${++chatCounter}`; }
+    function createNewChat() {
+      const isAssistant = !confirm('确定 = 角色扮演，取消 = 专业助手');
+      const session = {
+        id: Date.now().toString(36) + Math.random().toString(36).substr(2,5),
+        name: isAssistant ? `助手${chatCounter+1}` : generateChatName(),
+        customRolePrompt: '', isAssistantMode: isAssistant,
+        history: [{ role: 'system', content: getSystemPrompt('', isAssistant) }]
+      };
+      chatSessions.push(session); currentChatId = session.id;
+      renderChatList(); renderCurrentChat(); updateUIControls(session);
+    }
+
+    function switchChat(id) { if(isLoading) return alert('请等待'); currentChatId = id; updateUIControls(chatSessions.find(s=>s.id===id)); renderChatList(); renderCurrentChat(); }
+
+    function deleteChat(id, e) {
+      e.stopPropagation(); if(isLoading || chatSessions.length <= 1) return;
+      if(!confirm('删除？')) return;
+      chatSessions = chatSessions.filter(s => s.id !== id);
+      if(currentChatId === id) currentChatId = chatSessions[0].id;
+      renderChatList(); renderCurrentChat();
+    }
+
+    function renameChat(id, newName) { const s = chatSessions.find(s=>s.id===id); if(s) { s.name = newName; renderChatList(); } }
+    function clearCurrentChat() { const s = chatSessions.find(s=>s.id===currentChatId); if(s) { s.history = [{ role: 'system', content: getSystemPrompt(s.customRolePrompt, s.isAssistantMode) }]; renderCurrentChat(); } }
+
+    function renderChatList() {
+      chatListDiv.innerHTML = '';
+      chatSessions.forEach(s => {
+        const tab = document.createElement('div');
+        tab.className = 'chat-tab' + (s.id === currentChatId ? ' active' : '') + (s.isAssistantMode ? ' assistant-mode' : '');
+        tab.onclick = (e) => { if(!e.target.closest('button')) switchChat(s.id); };
+        tab.innerHTML = `<span class="tab-name">${s.isAssistantMode?'📋':'🐳'} ${s.name}</span><div class="tab-buttons">
+          <button class="role-tab">🎭</button><button class="rename-tab">✏️</button><button class="delete-tab">✕</button></div>`;
+        tab.querySelector('.role-tab').onclick = (e) => { e.stopPropagation(); switchChat(s.id); showRolePanel(); };
+        tab.querySelector('.rename-tab').onclick = (e) => {
+          e.stopPropagation(); const n = prompt('新名字', s.name); if(n) renameChat(s.id, n);
+        };
+        tab.querySelector('.delete-tab').onclick = (e) => deleteChat(s.id, e);
+        chatListDiv.appendChild(tab);
+      });
+    }
+
+    function renderCurrentChat() {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      if (!s) return;
+      chatBox.innerHTML = '';
+      s.history.forEach((msg, idx) => {
+        if (msg.role === 'user') renderUserBubble(msg.content, idx);
+        else if (msg.role === 'assistant') renderAssistantBubble(msg, idx);
+        else if (msg.role === 'system' && idx > 0) appendMessageToUI('系统', msg.content);
+      });
+    }
+
+    // ========== 用户消息编辑 ==========
+    function renderUserBubble(text, historyIndex) {
+      const row = document.createElement('div'); row.className = 'message-row user';
+      const bubble = document.createElement('div'); bubble.className = 'message-bubble';
+      bubble.textContent = text;
+      const editBtn = document.createElement('button'); editBtn.className = 'edit-msg-btn'; editBtn.innerHTML = '✎';
+      editBtn.onclick = () => editUserMessage(historyIndex);
+      bubble.appendChild(editBtn);
+      row.appendChild(bubble);
+      chatBox.appendChild(row);
+    }
+
+    function editUserMessage(historyIndex) {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      if (!s || isLoading) return;
+      const msg = s.history[historyIndex];
+      const newText = prompt('编辑消息：', msg.content);
+      if (newText !== null && newText.trim()) {
+        // 替换消息内容并删除后续所有消息（助手回复）
+        msg.content = newText.trim();
+        s.history = s.history.slice(0, historyIndex + 1);
+        renderCurrentChat();
+        // 自动重新发送
+        if (s.history[s.history.length - 1].role === 'user') {
+          setLoading(true);
+          callAPI(msg.content).finally(() => setLoading(false));
+        }
+      }
+    }
+
+    // ========== 助手气泡（支持多版本） ==========
+    function renderAssistantBubble(msg, historyIndex) {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      // 版本信息：msg.versions 是数组，如果没有则创建默认
+      if (!msg.versions) msg.versions = [msg.content];
+      if (!msg.currentVersion) msg.currentVersion = 0;
+      const versions = msg.versions;
+      const currentVer = msg.currentVersion;
+
+      const row = document.createElement('div'); row.className = 'message-row assistant';
+      const bubble = document.createElement('div'); bubble.className = 'message-bubble';
+
+      // 版本指示器
+      if (versions.length > 1) {
+        const indicator = document.createElement('div'); indicator.className = 'version-indicator';
+        const prevBtn = document.createElement('button'); prevBtn.textContent = '◀'; prevBtn.disabled = currentVer === 0;
+        prevBtn.onclick = () => { msg.currentVersion = Math.max(0, currentVer - 1); renderCurrentChat(); };
+        const nextBtn = document.createElement('button'); nextBtn.textContent = '▶'; nextBtn.disabled = currentVer === versions.length - 1;
+        nextBtn.onclick = () => { msg.currentVersion = Math.min(versions.length - 1, currentVer + 1); renderCurrentChat(); };
+        indicator.appendChild(prevBtn);
+        indicator.appendChild(document.createTextNode(`第 ${currentVer + 1}/${versions.length} 页`));
+        indicator.appendChild(nextBtn);
+        bubble.appendChild(indicator);
+      }
+
+      // 内容
+      const contentDiv = document.createElement('div'); contentDiv.className = 'markdown-body';
+      contentDiv.innerHTML = renderMarkdown(versions[currentVer]);
+      bubble.appendChild(contentDiv);
+      bubble.querySelectorAll('pre code').forEach(b => hljs.highlightElement(b));
+
+      // 操作栏
+      const actions = createActionBar(historyIndex, versions[currentVer]);
+      bubble.appendChild(actions);
+
+      row.appendChild(bubble);
+      chatBox.appendChild(row);
+    }
+
+    // 更新助手消息版本（由 callAPI 调用）
+    function addAssistantVersion(text) {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      if (!s) return;
+      // 找到最后一条助手消息
+      const lastAssistant = [...s.history].reverse().find(m => m.role === 'assistant');
+      if (lastAssistant) {
+        if (!lastAssistant.versions) lastAssistant.versions = [lastAssistant.content];
+        lastAssistant.versions.push(text);
+        lastAssistant.currentVersion = lastAssistant.versions.length - 1;
+        lastAssistant.content = text; // 更新默认 content
+      } else {
+        s.history.push({ role: 'assistant', content: text, versions: [text], currentVersion: 0 });
+      }
+    }
+
+    function createActionBar(msgIdx, text) {
+      const bar = document.createElement('div'); bar.className = 'bubble-actions';
+      const copyBtn = document.createElement('button'); copyBtn.className = 'action-btn'; copyBtn.innerHTML = '📋 复制';
+      copyBtn.onclick = () => { navigator.clipboard.writeText(text); copyBtn.innerHTML = '✅ 已复制'; setTimeout(() => copyBtn.innerHTML = '📋 复制', 2000); };
+      const regenBtn = document.createElement('button'); regenBtn.className = 'action-btn'; regenBtn.innerHTML = '🔄 重新生成';
+      regenBtn.onclick = () => regenerateResponse();
+      const likeBtn = document.createElement('button'); likeBtn.className = 'action-btn'; likeBtn.innerHTML = '👍 赞';
+      likeBtn.onclick = () => { likeBtn.classList.toggle('active'); bar.querySelector('.dislike-btn')?.classList.remove('active'); };
+      const dislikeBtn = document.createElement('button'); dislikeBtn.className = 'action-btn dislike-btn'; dislikeBtn.innerHTML = '👎 踩';
+      dislikeBtn.onclick = () => { dislikeBtn.classList.toggle('active'); likeBtn.classList.remove('active'); };
+      const shareBtn = document.createElement('button'); shareBtn.className = 'action-btn'; shareBtn.innerHTML = '🔗 分享';
+      shareBtn.onclick = () => shareChat(text);
+      bar.append(copyBtn, regenBtn, likeBtn, dislikeBtn, shareBtn);
+      return bar;
+    }
+
+    function regenerateResponse() {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      if (!s || isLoading) return;
+      // 找到最后一条用户消息
+      const lastUser = [...s.history].reverse().find(m => m.role === 'user');
+      if (!lastUser) return;
+      // 删除界面上的最后一个助手气泡（如果有）
+      const assistantRows = chatBox.querySelectorAll('.message-row.assistant');
+      if (assistantRows.length) assistantRows[assistantRows.length-1].remove();
+      // 调用API生成新版本
+      setLoading(true);
+      callAPI(lastUser.content, true).finally(() => setLoading(false));
+    }
+
+    async function shareChat(text) {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      const shareText = s.history.map(m => `${m.role==='user'?'主人':'小鲸鱼'}：${m.content}`).join('\n\n');
+      if (navigator.share) {
+        try { await navigator.share({ title: s.name, text: shareText }); } catch(e) {}
+      } else {
+        await navigator.clipboard.writeText(shareText);
+        alert('已复制到剪贴板');
+      }
+    }
+
+    // ========== Markdown 渲染 ==========
+    function renderMarkdown(text) {
+      if (!text) return '';
+      let html = marked.parse(text);
+      html = html.replace(/<pre><code class="language-(\w*)">([\s\S]*?)<\/code><\/pre>/g, (_, lang, code) => {
+        const decoded = code.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+        const codeId = 'c' + Date.now() + Math.random().toString(36);
+        return `<div class="code-block-wrapper"><div class="code-block-header"><span class="lang-tag">${lang || 'code'}</span><button class="copy-btn" onclick="window.copyCode('${codeId}')">📋 复制</button></div><pre><code id="${codeId}">${decoded}</code></pre></div>`;
+      });
+      return html;
+    }
+    window.copyCode = (id) => {
+      const el = document.getElementById(id); if(!el) return;
+      navigator.clipboard.writeText(el.innerText).then(() => {
+        const btn = el.parentElement.parentElement.querySelector('.copy-btn');
+        if(btn) { btn.textContent = '✅ 已复制'; btn.classList.add('copied'); setTimeout(() => { btn.textContent = '📋 复制'; btn.classList.remove('copied'); }, 2000); }
+      });
+    };
+
+    function escapeHtml(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+    function appendMessageToUI(role, text) {
+      const row = document.createElement('div'); row.className = `message-row ${role === '你' ? 'user' : role === '系统' ? 'system' : 'assistant'}`;
+      const bubble = document.createElement('div'); bubble.className = 'message-bubble';
+      bubble.textContent = text;
+      row.appendChild(bubble); chatBox.appendChild(row);
+    }
+
+    function showLoading() {
+      if (!document.getElementById('loading-indicator')) {
+        const row = document.createElement('div'); row.className = 'message-row assistant loading-row'; row.id = 'loading-indicator';
+        row.innerHTML = '<div class="message-bubble">正在思考中...</div>';
+        chatBox.appendChild(row);
+      }
+    }
+    function hideLoading() { const el = document.getElementById('loading-indicator'); if(el) el.remove(); }
+    function setLoading(s) { isLoading = s; sendBtn.disabled = s; userInput.disabled = s; if(s) showLoading(); else hideLoading(); }
+
+    // ========== 核心 API 调用 ==========
+    async function callAPI(userMessage, isRegeneration = false) {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      if (!s) return;
+      updateCurrentChatSystemPrompt();
+
+      const temperature = s.isAssistantMode ? 0.7 : (currentModel.isDeepSeek ? 0.9 : 0.7);
+      const effectiveUrl = currentModel.apiUrl || API_URL;
+      const effectiveKey = currentModel.apiKey || API_KEY;
+
+      const requestBody = {
+        model: currentModel.name,
+        messages: s.history,
+        temperature,
+        stream: isStreamEnabled
+      };
+      if ((currentModel.name === 'deepseek-v4-pro' || s.isAssistantMode) && isThinkingMode) {
+        requestBody.reasoning_effort = currentModel.name === 'deepseek-v4-pro' ? 'max' : 'high';
+      }
+
+      try {
+        if (isStreamEnabled) {
+          const resp = await fetch(effectiveUrl, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${effectiveKey}` },
+            body: JSON.stringify(requestBody)
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          hideLoading();
+
+          let reasoningRow = null, reasoningDiv = null, replyRow = null, replyDiv = null;
+          let fullReasoning = '', fullReply = '';
+
+          const reader = resp.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
+          while (true) {
+            const { done, value } = await reader.read(); if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n'); buffer = lines.pop() || '';
+            for (const line of lines) {
+              const trimmed = line.trim(); if (!trimmed || !trimmed.startsWith('data: ')) continue;
+              const dataStr = trimmed.slice(6); if (dataStr === '[DONE]') continue;
+              try {
+                const json = JSON.parse(dataStr); const delta = json.choices?.[0]?.delta;
+                if (delta?.reasoning_content) {
+                  if (!reasoningRow) {
+                    reasoningRow = document.createElement('div'); reasoningRow.className = 'message-row reasoning';
+                    reasoningDiv = document.createElement('div'); reasoningDiv.className = 'message-bubble';
+                    reasoningRow.appendChild(reasoningDiv); chatBox.appendChild(reasoningRow);
+                  }
+                  fullReasoning += delta.reasoning_content;
+                  reasoningDiv.textContent = fullReasoning;
+                }
+                if (delta?.content) {
+                  if (!replyRow) {
+                    replyRow = document.createElement('div'); replyRow.className = 'message-row assistant';
+                    replyDiv = document.createElement('div'); replyDiv.className = 'message-bubble';
+                    replyRow.appendChild(replyDiv); chatBox.appendChild(replyRow);
+                  }
+                  fullReply += delta.content;
+                  replyDiv.innerHTML = '<div class="markdown-body">' + renderMarkdown(fullReply) + '</div>';
+                  replyDiv.querySelectorAll('pre code').forEach(b => hljs.highlightElement(b));
+                }
+                chatBox.scrollTop = chatBox.scrollHeight;
+              } catch(e) {}
+            }
+          }
+
+          if (fullReply) {
+            if (isRegeneration) {
+              addAssistantVersion(fullReply);
+            } else {
+              s.history.push({ role: 'assistant', content: fullReply, versions: [fullReply], currentVersion: 0 });
+            }
+            // 重新渲染以显示操作栏和版本
+            renderCurrentChat();
+          }
+        } else {
+          const resp = await fetch(effectiveUrl, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${effectiveKey}` },
+            body: JSON.stringify({ ...requestBody, stream: false })
+          });
+          const data = await resp.json();
+          const reply = data.choices[0].message.content;
+          hideLoading();
+          if (isRegeneration) {
+            addAssistantVersion(reply);
+          } else {
+            s.history.push({ role: 'assistant', content: reply, versions: [reply], currentVersion: 0 });
+          }
+          renderCurrentChat();
+        }
+      } catch(e) {
+        hideLoading();
+        appendMessageToUI('系统', `出错：${e.message}`);
+      }
+    }
+
+    async function sendMessage() {
+      const msg = userInput.value.trim();
+      if (!msg || isLoading) return;
+      const s = chatSessions.find(s => s.id === currentChatId);
+      if (!s) return;
+
+      s.history.push({ role: 'user', content: msg });
+      renderCurrentChat(); // 显示新用户气泡
+      userInput.value = '';
+      setLoading(true);
+      await callAPI(msg);
+      setLoading(false);
+    }
+
+    userInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !isLoading) sendMessage(); });
+
+    function toggleStream() { isStreamEnabled = !isStreamEnabled; streamToggle.textContent = isStreamEnabled ? '📡 流式: 开' : '📡 流式: 关'; }
+
+    async function summarizeCurrentChat() {
+      const s = chatSessions.find(s => s.id === currentChatId);
+      if (!s || !API_KEY) return;
+      const msgs = s.history.filter(m => m.role === 'user' || m.role === 'assistant');
+      if (!msgs.length) return;
+      appendMessageToUI('系统', '总结中...'); setLoading(true);
+      try {
+        const resp = await fetch(currentModel.apiUrl || API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentModel.apiKey || API_KEY}` },
+          body: JSON.stringify({ model: currentModel.name, messages: [{ role: 'system', content: '总结对话' }, { role: 'user', content: msgs.map(m => `${m.role}: ${m.content}`).join('\n') }], temperature: 0.3 })
+        });
+        const data = await resp.json();
+        appendMessageToUI('系统', '📝 ' + data.choices[0].message.content);
+      } catch(e) { appendMessageToUI('系统', '失败'); }
+      finally { setLoading(false); }
+    }
+
+    // ========== 初始化 ==========
+    function init() {
+      updateTempLabel(0);
+      const defSession = { id: Date.now().toString(36), name: '对话1', customRolePrompt: '', isAssistantMode: false, history: [{ role: 'system', content: getSystemPrompt() }] };
+      chatSessions.push(defSession); currentChatId = defSession.id;
+      populateModelSelect(); renderChatList(); renderCurrentChat(); updateUIControls(defSession); renderCustomModelsList();
+    }
+    init();
+  </script>
+</body>
+</html>
